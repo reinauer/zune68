@@ -39,7 +39,9 @@ struct page_entry
     Object *mcp_icon;  /* Result of MCC_Query(2) or xxxclass_get_image () */
     APTR mcp_listimage; /* mcp_image translated to list image */
     const struct __MUIBuiltinClass *desc;
-    struct Library *mcp_library;
+    struct Library *mcp_library; /* Of an external page, once it is loaded */
+    CONST_STRPTR mcp_drawer; /* External page not loaded yet: where its
+                                class is, e.g. "MUI/" below LIBS: */
     UBYTE mcp_namebuffer[MAXFILENAMELENGTH + 1];
     UBYTE mcp_imagespec[30]; /* Image specification of MCP image */
 };

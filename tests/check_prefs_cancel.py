@@ -15,6 +15,11 @@ MASTER, INTUITION, NAME, PAGE = 0x68000, 0x69000, 0x70000, 0x71000
 SAVE, LOAD = 0x90420906, 0x90420907
 TO_GADGETS, FROM_GADGETS = 0x80427043, 0x80425242
 RETURN_ID, CONFIGDATA = 0x804276ef, 0x90420100
+EXEC, DOS, UTILITY = 0x6a000, 0x6b000, 0x6c000
+DEVPROC, ANCHOR = 0x73000, 0x74000
+# sizeof(struct page_entry), desc, mcp_drawer
+ENTRY, ENTRY_DESC, ENTRY_DRAWER = 318, 20, 28
+AP_ENTRY_TYPE, AP_BUF = 24, 280  # ap_Info.fib_DirEntryType, ap_Buf
 
 
 class PrefsHarness:
@@ -35,7 +40,7 @@ class PrefsHarness:
         # The first real page is sufficient. Preserve the compiled array
         # stride by terminating it at its existing second entry.
         self.mem.w32(entries + 8, PAGE)
-        self.mem.w32(entries + 314, 0)
+        self.mem.w32(entries + ENTRY, 0)
         self.events, self.configs = [], {}
         self.next_config = 0x72000
         self.value = 10
@@ -45,6 +50,71 @@ class PrefsHarness:
         self.trap(self.symbols['_aslfilerequest'], self.file_request)
         self.trap(MASTER - 36, self.dispose)
         self.trap(INTUITION - 648, self.set_attrs)
+
+    def model_class_drawers(self, drawers):
+        """LIBS: is one directory with these files, by drawer ('MUI/': [...])."""
+        self.opened, self.matches = [], []
+        for name, base in (('_SysBase', EXEC), ('_DOSBase', DOS),
+                           ('_UtilityBase', UTILITY)):
+            self.mem.w32(self.symbols[name], base)
+        # All built-in pages again: their names are set when the GUI is made.
+        self.mem.w32(self.symbols['_main_page_entries'] + ENTRY, NAME + 7)
+
+        def result(value=0):
+            self.cpu.w_reg(0, value)
+
+        def alloc_anchor():
+            self.mem.w_block(ANCHOR, bytes(AP_BUF + 256))
+            result(ANCHOR)
+
+        def open_library():
+            self.opened.append(self.string(self.cpu.r_reg(9)))
+            result()
+
+        def next_match():
+            if not self.matches:
+                return result(232)  # ERROR_NO_MORE_ENTRIES
+            self.mem.w32(ANCHOR + AP_ENTRY_TYPE, 0xfffffffd)  # ST_FILE
+            self.mem.w_block(ANCHOR + AP_BUF, self.matches.pop(0).encode() + b'\0')
+            result()
+
+        def match_first():
+            pattern = self.string(self.cpu.r_reg(1))
+            self.matches = list(drawers.get(pattern[:pattern.index('#')], []))
+            next_match()
+
+        def file_part():
+            path = self.cpu.r_reg(1)
+            result(path + self.string(path).rfind('/') + 1)
+
+        def stricmp():
+            a, b = (self.string(self.cpu.r_reg(reg)).lower() for reg in (8, 9))
+            result((a > b) - (a < b) & 0xffffffff)
+
+        def copy_mem():  # libnix memcpy()
+            source, target, size = (self.cpu.r_reg(reg) for reg in (8, 9, 0))
+            self.mem.w_block(target, bytes(self.mem.r_block(source, size)))
+
+        for address, callback in (
+                (EXEC - 684, alloc_anchor), (EXEC - 690, result),
+                (EXEC - 552, open_library), (EXEC - 624, copy_mem),
+                (DOS - 126, result),
+                (DOS - 642, lambda: result(0 if self.cpu.r_reg(2) else DEVPROC)),
+                (DOS - 648, result), (DOS - 822, match_first),
+                (DOS - 828, next_match), (DOS - 834, result),
+                (DOS - 870, file_part), (UTILITY - 162, stricmp)):
+            self.trap(address, callback)
+
+    def external_pages(self):
+        """(name, drawer) of the pages that follow the built-in ones."""
+        pages = []
+        entry = self.symbols['_main_page_entries']
+        while self.mem.r32(entry):
+            if not self.mem.r32(entry + ENTRY_DESC):
+                pages.append((self.string(self.mem.r32(entry)),
+                              self.string(self.mem.r32(entry + ENTRY_DRAWER))))
+            entry += ENTRY
+        return pages
 
     def trap(self, address, callback):
         index = self.machine.traps.alloc(lambda opcode, pc: callback())
@@ -84,7 +154,8 @@ class PrefsHarness:
     def format_path(self):
         # Exercise the real callers while excluding libc and filesystem I/O.
         template = self.string(self.arg(2))
-        self.mem.w_block(self.arg(0), (template % 'TESTAPP').encode() + b'\0')
+        value = self.string(self.arg(3)) if self.arg(3) else 'TESTAPP'
+        self.mem.w_block(self.arg(0), (template % value).encode() + b'\0')
         self.cpu.w_reg(0, 0)
 
     def file_request(self):
@@ -181,5 +252,19 @@ def check(path):
     print(f'{path.name}: Cancel/Revert, Test/import restoration and Save/Use OK')
 
 
+def check_page_scan(path):
+    h = PrefsHarness(path)
+    try:
+        h.model_class_drawers({'Zune/': ['Zune/Second.mcp'],
+                               'MUI/': ['MUI/First.mcp', 'MUI/second.mcp']})
+        h.call('find_mcps')
+        assert h.opened == [], f'start-up must not run the classes: {h.opened}'
+        assert h.external_pages() == [('Second', 'Zune/'), ('First', 'MUI/')]
+    finally:
+        h.machine.cleanup()
+    print(f'{path.name}: external pages are listed without opening their classes')
+
+
 if __name__ == '__main__':
     check(Path(sys.argv[1]))
+    check_page_scan(Path(sys.argv[1]))
