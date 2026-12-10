@@ -132,7 +132,9 @@ IBrowse 3.0a basic functionality is working and the browser is pretty
 usable. YAM 2.x, Voyager 3.5.2, Odyssey Web Browser, AmiPG and XSysInfo
 run as well. All 12 built-in
 Prefs pages display images;
-MCP pages appear once, and Prefs Test/Cancel returns successfully.
+MCP pages appear once and are loaded when they are selected, so a class
+that fails or opens a requester does so on its own page and not when
+Prefs starts. Prefs Test/Cancel returns successfully.
 
 In IBrowse, page rendering, URL editing, links, HTTP downloads, tab
 creation/switching/closing, bookmark navigation and menu Quit work.
@@ -153,7 +155,11 @@ The MUI 3.8 demos open and close on their 8 KiB stacks, as do SysSpeed 2.6
 and AHI 6.2 preferences. MUI's own preferences program (MUI:MUI) opens
 without its settings pages, which need MUI's internal objects; use
 SYS:Prefs/Zune. MUI 5's private functions are not implemented, so the
-MCCs and MCPs bundled with MUI 5 may not work.
+MCCs and MCPs bundled with MUI 5 may not work. MUI 4 and 5 also keep
+classes of their own as .mui files in MUI:Libs/mui. Those need MUI's
+muimaster.library and are not loaded, so a class that Zune68 does not
+have, such as Popfrimage.mui, is missing for the program that asks for
+it. The settings page of TheBar.mcp stays empty for that reason.
 
 This is a beta, and there are many ways to improve it. Settings edits,
 form handling, more applications, AmigaOS 3.1, 68000 machines and

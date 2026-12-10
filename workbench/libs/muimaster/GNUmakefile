@@ -160,6 +160,8 @@ check-core: $(BUILD)/list-repaint-probe $(BUILD)/config-init-probe $(MUI5_PROBE_
 	  $(BUILD)/muimaster.library
 	$(PYTHON) ../../../tests/check_class_lifetime.py \
 	  $(BUILD)/muimaster.library
+	$(PYTHON) ../../../tests/check_external_class.py \
+	  $(BUILD)/muimaster.library
 	$(PYTHON) ../../../tests/check_window_disposal.py \
 	  $(BUILD)/muimaster.library
 	$(PYTHON) ../../../tests/check_window_pens.py \

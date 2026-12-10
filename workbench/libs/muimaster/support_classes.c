@@ -189,6 +189,21 @@ static const struct __MUIBuiltinClass *const builtins[] = {
         ZUNE_PANELTITLE_DESC
 };
 
+/* A class in a .mui file belongs to one muimaster.library and uses its
+ * private interface. MUI 4 and 5 keep most of their classes in such files
+ * in LIBS:MUI, where they stay when Zune68 is installed. A program that
+ * asks for a class this library lacks would get MUI's file: TheBar.mcp
+ * creates Popfrimage.mui objects from MUI 20.5500 on, and MUI 5's
+ * Popfrimage.mui corrupts memory here. Only this library's own .mui file
+ * is loaded. */
+static BOOL foreign_mui_class(CONST_STRPTR classname)
+{
+    ULONG len = strlen(classname);
+
+    return len > 4 && Stricmp(classname + len - 4, ".mui") == 0
+        && Stricmp(classname, "Pixmap.mui") != 0;
+}
+
 Class *ZUNE_GetExternalClass(CONST_STRPTR classname,
     struct Library *MUIMasterBase)
 {
@@ -203,6 +218,9 @@ Class *ZUNE_GetExternalClass(CONST_STRPTR classname,
         "MUI/%s",
         NULL,
     };
+
+    if (foreign_mui_class(classname))
+        return NULL;
 
     for (pathptr = searchpaths; *pathptr; pathptr++)
     {
