@@ -6,6 +6,7 @@ struct MUIP_Panel_Run { STACKED ULONG MethodID; STACKED Object *app, *win; };
 #define MUIC_Filepanel "Filepanel.mui"
 #define MUIC_Fontpanel "Fontpanel.mui"
 #define MUIC_Fontdisplay "Fontdisplay.mui"
+#define MUIC_Screenmodepanel "Screenmodepanel.mui"
 #define MUIA_Filepanel_AcceptPattern 0x80426f3b
 #define MUIA_Filepanel_DoMultiSelect 0x8042fd78
 #define MUIA_Filepanel_DoPatterns 0x80420b3b
@@ -28,6 +29,7 @@ extern const struct __MUIBuiltinClass _MUI_SelectorPanel_desc;
 extern const struct __MUIBuiltinClass _MUI_Filepanel_desc;
 extern const struct __MUIBuiltinClass _MUI_Fontpanel_desc;
 extern const struct __MUIBuiltinClass _MUI_Fontdisplay_desc;
+extern const struct __MUIBuiltinClass _MUI_Screenmodepanel_desc;
 
 /* Internal messages shared by the selector implementations. */
 #define MUIM_Zune_PanelFinish (MUIB_ZUNE | 0x4500)

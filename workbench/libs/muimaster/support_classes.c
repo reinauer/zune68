@@ -122,6 +122,7 @@ static const struct __MUIBuiltinClass *const builtins[] = {
     &_MUI_SelectorPanel_desc,
     &_MUI_Filepanel_desc,
     &_MUI_Fontpanel_desc,
+    &_MUI_Screenmodepanel_desc,
     &_MUI_Fontdisplay_desc,
     &_MUI_Keyadjust_desc,
     &_MUI_Image_desc,

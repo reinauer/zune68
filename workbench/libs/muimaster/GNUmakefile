@@ -74,7 +74,7 @@ SOURCES = \
   classes/crawling.c classes/cycle.c classes/dataspace.c classes/datamap.c \
   classes/dirlist.c classes/dtpic.c classes/family.c classes/floattext.c \
   classes/frameadjust.c classes/framedisplay.c classes/gauge.c \
-  classes/selectorpanel.c classes/filepanel.c classes/fontpanel.c \
+  classes/selectorpanel.c classes/filepanel.c classes/fontpanel.c classes/screenmodepanel.c \
   classes/group.c classes/selectgroup.c classes/image.c classes/imageadjust.c \
   classes/imagedisplay.c classes/keyadjust.c classes/knob.c classes/levelmeter.c \
   classes/list.c classes/listview.c classes/mccprefs.c classes/menuitem.c \

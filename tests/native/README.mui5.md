@@ -145,7 +145,7 @@ Compile these with the same SDK and flags as the probes above.
 | --- | --- |
 | `mui5_classes_probe` | Each class built from `workbench/classes/zune` that has no probe of its own opens, and shows a window where it can |
 | `mui5_calltips_probe` | Calltips needs a source object, opens without gadgets or focus, follows `MUIM_Calltips_SetRectangle`, hides and shows |
-| `mui5_panel_probe` | Filepanel filtering, ASL aliases, pattern changes, Fontpanel inventory and mutable font/style/pen/draw-mode settings, accept/cancel/close-request and repeated opening. |
+| `mui5_panel_probe` | Filepanel filtering, ASL aliases, pattern changes, Fontpanel inventory and mutable font/style/pen/draw-mode settings, accept/cancel/close-request and repeated opening; Screenmodepanel ASL getters/setters, controls hidden without their Do tags, double-click and close request. MUI 5 fills its mode list later and reports the raw initial ID meanwhile; Zune reports the monitor's mode from setup. |
 | `mui5_marking_probe` | Forward/reverse mouse marking, visible selection, formatted chunks, elided suffixes, multiline clipboard text and reopening. |
 | `mui5_list_format_probe` | Pixel column widths, reordering and logical hiding, borrowed object cells, balanced setup/cleanup and caller-owned disposal. |
 
@@ -226,8 +226,8 @@ with empty objects. They require a concrete caller and behavioral probes.
 Frimagedisplay and Popfrimage, also without autodocs, are built in because
 the settings pages of TheBar.mcp and Calendar.mcp create them: a preview of
 a frame over its background, and a window that edits both.
-Screenmodepanel remains a separate public class gap; screen-mode
-ASL requests still work through native ASL. Full MUI preferences/theme
+Screenmodepanel is built in; MUI_AslRequest() still passes screen-mode
+requests to native ASL. Full MUI preferences/theme
 file compatibility and composited window opacity are not implemented.
 
 ### Native batch reproduction

@@ -143,6 +143,45 @@ int main(int argc,char **argv)
         check(attr(list,MUIA_List_Entries)==0,"remove family membership");
         MUI_DisposeObject(p);
     }
+    p=MO(MUIC_Screenmodepanel,TAG_DONE);
+    check(p!=NULL,"plain screen mode panel");
+    if(p){ULONG v;check(!GetAttr(ASLSM_InitialDisplayDepth,p,&v),"depth hidden without DoDepth");
+        printf("plain display id=%lx\n",attr(p,ASLSM_InitialDisplayID));MUI_DisposeObject(p);}
+    p=MO(MUIC_Screenmodepanel,ASLSM_InitialDisplayID,HIRES_KEY,ASLSM_InitialDisplayWidth,600,
+        ASLSM_InitialDisplayHeight,200,ASLSM_InitialDisplayDepth,2,ASLSM_InitialOverscanType,OSCAN_TEXT,
+        ASLSM_InitialAutoScroll,TRUE,ASLSM_DoWidth,TRUE,ASLSM_DoHeight,TRUE,ASLSM_DoDepth,TRUE,
+        ASLSM_DoOverscanType,TRUE,ASLSM_DoAutoScroll,TRUE,TAG_DONE);
+    check(p!=NULL,"screen mode panel");
+    if(p)
+    {
+        check(attr(p,ASLSM_InitialDisplayID)==HIRES_KEY,"initial display id before setup");
+        check(attr(p,ASLSM_InitialDisplayWidth)==600&&attr(p,ASLSM_InitialDisplayHeight)==200,"initial size");
+        check(attr(p,ASLSM_InitialDisplayDepth)==2,"initial depth");
+        check(attr(p,ASLSM_InitialOverscanType)==OSCAN_TEXT,"initial overscan");
+        check(attr(p,ASLSM_InitialAutoScroll)==TRUE,"initial autoscroll");
+        Object *win=MO(MUIC_Window,MUIA_Window_Screen,screen,MUIA_Window_RootObject,p,TAG_DONE);
+        Object *app=MO(MUIC_Application,MUIA_Application_Window,win,TAG_DONE);
+        SetAttrs(win,MUIA_Window_Open,TRUE,TAG_DONE);
+        ULONG id=attr(p,ASLSM_InitialDisplayID);
+        printf("screen mode open=%lu id=%lx\n",attr(win,MUIA_Window_Open),id);
+        check((id&~MONITOR_ID_MASK)==HIRES_KEY&&(id&MONITOR_ID_MASK),"display id of a monitor after setup");
+        SetAttrs(p,ASLSM_InitialDisplayID,LORES_KEY,TAG_DONE);
+        check(attr(p,ASLSM_InitialDisplayID)==id,"display id 0 keeps the selection");
+        SetAttrs(p,ASLSM_InitialDisplayDepth,1,TAG_DONE);
+        check(attr(p,ASLSM_InitialDisplayDepth)==1,"set depth");
+        Object *view=find(p,MUIC_Listview,FALSE);
+        check(view!=NULL,"mode list");
+        if(view)
+        {
+            DoMethod(app,MUIM_Application_PushMethod,view,3,MUIM_Set,MUIA_Listview_DoubleClick,TRUE);
+            ULONG result=DoMethod(p,MUIM_Panel_Run,app,win);
+            printf("screen mode run result=%lu\n",result);
+            check(result==TRUE,"double click accepts");
+        }
+        DoMethod(app,MUIM_Application_PushMethod,win,3,MUIM_Set,MUIA_Window_CloseRequest,TRUE);
+        check(!DoMethod(p,MUIM_Panel_Run,app,win),"screen mode close requester cancels");
+        MUI_DisposeObject(app);
+    }
     AssignLock("ENV",oldenv);AssignLock("ENVARC",oldarc);
     if(screen)CloseScreen(screen);
     CloseLibrary(MUIMasterBase);
