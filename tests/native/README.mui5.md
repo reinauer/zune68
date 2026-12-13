@@ -148,6 +148,7 @@ Compile these with the same SDK and flags as the probes above.
 | `mui5_panel_probe` | Filepanel filtering, ASL aliases, pattern changes, Fontpanel inventory and mutable font/style/pen/draw-mode settings, accept/cancel/close-request and repeated opening; Screenmodepanel ASL getters/setters, controls hidden without their Do tags, double-click and close request. MUI 5 fills its mode list later and reports the raw initial ID meanwhile; Zune reports the monitor's mode from setup. |
 | `mui5_marking_probe` | Forward/reverse mouse marking, visible selection, formatted chunks, elided suffixes, multiline clipboard text and reopening. |
 | `mui5_list_format_probe` | Pixel column widths, reordering and logical hiding, borrowed object cells, balanced setup/cleanup and caller-owned disposal. |
+| `mui5_slave_probe` | Slave methods run in order on one thread with Setup first, calls from that thread and SignalsReceived, ForceSlave, and MUIM_Slave_Error for methods left at disposal. Zune-only: MUI 5's Slave.mui did not finish construction in the reference fixture. |
 
 Filepanel and Fontpanel are real selector groups. Direct Panel_Run calls
 run the supplied application's modal loop in the caller's task and leave
@@ -226,6 +227,7 @@ with empty objects. They require a concrete caller and behavioral probes.
 Frimagedisplay and Popfrimage, also without autodocs, are built in because
 the settings pages of TheBar.mcp and Calendar.mcp create them: a preview of
 a frame over its background, and a window that edits both.
+`tests/real/mcppage.py` opens both pages with their editors.
 Screenmodepanel is built in; MUI_AslRequest() still passes screen-mode
 requests to native ASL. Full MUI preferences/theme
 file compatibility and composited window opacity are not implemented.
@@ -241,7 +243,7 @@ python3 tests/native/run_mui5_probes.py \
   --fixture /path/to/disposable-fixture --emulator /path/to/winuae \
   --build /path/to/build --libraries /path/to/build \
   --output /path/to/results.txt \
-  panel requesters process keyadjust text_escape rtg list_format \
+  panel requesters process slave keyadjust text_escape rtg list_format \
   data string_input text list
 ```
 
