@@ -534,6 +534,10 @@ struct MUI_AlphaData
 #include "classes/popframe.h"
 #endif
 
+#ifndef _MUI_CLASSES_POPFRIMAGE_H
+#include "classes/popfrimage.h"
+#endif
+
 #ifndef _MUI_CLASSES_VOLUMELIST_H
 #include "classes/volumelist.h"
 #endif

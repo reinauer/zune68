@@ -218,11 +218,14 @@ Two simultaneous file requesters also open and cancel independently.
 The SDK calls Scrmodelist private; Gadget is an Intuition-gadget base
 with no complete subclass contract. Argstring's attributes are explicitly
 undocumented. The SDK provides no class autodocs for Menubar,
-Frimagedisplay, Popfrimage, Menudisplay, Backgroundadjust, Pubscreenadjust,
+Menudisplay, Backgroundadjust, Pubscreenadjust,
 Pubscreenpanel, Pubscreenlist, Applist, Cclist, Screenspace, Imagespace,
 Rootgrp, Audiocontrols, Audiomixer, Popmenu, Imagebrowser, Colorring,
 Pubscreen, Aboutpage or Winborder. These classes have not been replaced
 with empty objects. They require a concrete caller and behavioral probes.
+Frimagedisplay and Popfrimage, also without autodocs, are built in because
+the settings pages of TheBar.mcp and Calendar.mcp create them: a preview of
+a frame over its background, and a window that edits both.
 Screenmodepanel and Slave remain separate public class gaps; screen-mode
 ASL requests still work through native ASL. Full MUI preferences/theme
 file compatibility and composited window opacity are not implemented.

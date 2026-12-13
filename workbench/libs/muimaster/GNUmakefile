@@ -80,7 +80,7 @@ SOURCES = \
   classes/list.c classes/listview.c classes/mccprefs.c classes/menuitem.c \
   classes/notify.c classes/numeric.c classes/numericbutton.c \
   classes/palette.c classes/penadjust.c classes/pendisplay.c \
-  classes/poppen.c classes/popasl.c classes/popframe.c classes/popimage.c \
+  classes/poppen.c classes/popasl.c classes/popframe.c classes/popfrimage.c classes/frimagedisplay.c classes/popimage.c \
   classes/poplist.c classes/popobject.c classes/popscreen.c \
   classes/popstring.c classes/prop.c classes/radio.c classes/rectangle.c \
   classes/register.c classes/process.c classes/semaphore.c classes/scale.c \

@@ -172,6 +172,8 @@ static const struct __MUIBuiltinClass *const builtins[] = {
         ZUNE_PENADJUST_DESC ZUNE_POPPEN_DESC & _MUI_Mccprefs_desc,
     ZUNE_FRAMEDISPLAY_DESC
         ZUNE_POPFRAME_DESC
+        &_MUI_Frimagedisplay_desc,
+        &_MUI_Popfrimage_desc,
         ZUNE_FRAMEADJUST_DESC
         ZUNE_VOLUMELIST_DESC
         ZUNE_DIRLIST_DESC
