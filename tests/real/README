@@ -90,3 +90,16 @@ its classes, so its delta is large; memory is never flushed in between.
 --repeat N runs each program N times in a row in one boot (ids <id>,
 <id>.2, ...): from the second run on everything it loads is there
 already, so what its delta still shows is a leak.
+
+TheBar and Calendar preference pages
+------------------------------------
+
+  tests/real/mcppage.py --fixture FIX [--mui5 DIR]
+
+opens the preference pages of TheBar.mcp and Calendar.mcp (keys thebar and
+calendar) with mcppage (mcppage.c) on Zune68, as Prefs does: each page gets
+settings, is shown, its Popfrimage editors are opened and closed, its
+settings are read back, it is left again, and Exec's free memory lists are
+checked. --mui5 DIR adds the .mui classes of a MUI 5 installation that
+Zune68 does not bring. The exit status is 0 when everything passed; the
+guest output goes to build/real/mcppage/mcppage.txt.
