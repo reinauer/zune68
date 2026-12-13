@@ -587,6 +587,10 @@ struct MUI_AlphaData
 #include "classes/keyadjust.h"
 #endif
 
+#ifndef _MUI_CLASSES_SLAVE_H
+#include "classes/slave.h"
+#endif
+
 #ifndef _MUI_CLASSES_PIXMAP_H
 #include "classes/pixmap.h"
 #endif

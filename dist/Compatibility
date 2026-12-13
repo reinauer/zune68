@@ -47,7 +47,7 @@ and Textinputscroll.mcc 29 are thin wrappers. A Multiline String edits
 lines: Return inserts a newline and the cursor keys move between lines.
 A multiline Textinputscroll has Textinput 29's scroll bars.
 
-Remaining gaps include Screenmodepanel, Slave, undocumented preferences
+Remaining gaps include Screenmodepanel, undocumented preferences
 classes, complete theme compatibility and full application workflows.
 Native ASL handles unsupported requester options. External MCC versions
 and AfA OS interactions need their own application checks. See

@@ -226,7 +226,7 @@ with empty objects. They require a concrete caller and behavioral probes.
 Frimagedisplay and Popfrimage, also without autodocs, are built in because
 the settings pages of TheBar.mcp and Calendar.mcp create them: a preview of
 a frame over its background, and a window that edits both.
-Screenmodepanel and Slave remain separate public class gaps; screen-mode
+Screenmodepanel remains a separate public class gap; screen-mode
 ASL requests still work through native ASL. Full MUI preferences/theme
 file compatibility and composited window opacity are not implemented.
 

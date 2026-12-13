@@ -142,6 +142,7 @@ static const struct __MUIBuiltinClass *const builtins[] = {
     &_MUI_Semaphore_desc,
 #if ZUNE_BUILTIN_PROCESS
     &_MUI_Process_desc,
+    &_MUI_Slave_desc,
 #endif
     &_MUI_Dataspace_desc,
     &_MUI_Datamap_desc,

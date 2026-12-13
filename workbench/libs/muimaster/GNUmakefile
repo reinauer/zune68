@@ -83,7 +83,7 @@ SOURCES = \
   classes/poppen.c classes/popasl.c classes/popframe.c classes/popfrimage.c classes/frimagedisplay.c classes/popimage.c \
   classes/poplist.c classes/popobject.c classes/popscreen.c \
   classes/popstring.c classes/prop.c classes/radio.c classes/rectangle.c \
-  classes/register.c classes/process.c classes/semaphore.c classes/scale.c \
+  classes/register.c classes/process.c classes/slave.c classes/semaphore.c classes/scale.c \
   classes/scrollbar.c classes/scrollbutton.c classes/scrollgroup.c \
   classes/settings.c classes/settingsgroup.c classes/slider.c \
   classes/string.c classes/text.c classes/textdata.c classes/title.c classes/virtgroup.c \
