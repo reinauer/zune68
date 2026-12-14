@@ -720,6 +720,7 @@ void main_cancel_pressed(void)
  * or Use keeps them, Cancel goes back) */
 static void show_configdata(Object *configdata)
 {
+    char buf[255];
     int i;
 
     /* Call MUIM_Settingsgroup_ConfigToGadgets for every group */
@@ -729,6 +730,11 @@ static void show_configdata(Object *configdata)
 
         if (p->group) DoMethod(p->group, MUIM_Settingsgroup_ConfigToGadgets, (IPTR)configdata);
     }
+
+    /* Pages not loaded yet have no gadgets: they take the settings from
+     * ENV when they are shown, and saving starts from ENV too */
+    snprintf(buf, 255, "ENV:zune/%s.prefs", appname);
+    DoMethod(configdata, MUIM_Configdata_Save, (IPTR)buf);
 
     /* activate prefs in test mode */
     test_prefs();
@@ -859,8 +865,10 @@ void main_saveas_menu(void)
     {
         Object *configdata;
 
+        /* The settings in use, as Save starts from: pages not loaded
+         * yet keep them */
         configdata = MUI_NewObject(MUIC_Configdata,
-                     MUIA_Configdata_ApplicationBase, "dummyfile",
+                     MUIA_Configdata_Application, appaddr,
                      TAG_DONE);
 
         /* check for ".prefs" suffix in filename, add if not existing */

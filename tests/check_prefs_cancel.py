@@ -15,6 +15,8 @@ MASTER, INTUITION, NAME, PAGE = 0x68000, 0x69000, 0x70000, 0x71000
 SAVE, LOAD = 0x90420906, 0x90420907
 TO_GADGETS, FROM_GADGETS = 0x80427043, 0x80425242
 RETURN_ID, CONFIGDATA = 0x804276ef, 0x90420100
+CD_APPLICATION, CD_APPLICATIONBASE = 0x90420900, 0x90420902
+APP = 0x75000  # the program whose settings are edited
 EXEC, DOS, UTILITY = 0x6a000, 0x6b000, 0x6c000
 DEVPROC, ANCHOR = 0x73000, 0x74000
 # sizeof(struct page_entry), desc, mcp_drawer
@@ -42,6 +44,8 @@ class PrefsHarness:
         self.mem.w32(entries + 8, PAGE)
         self.mem.w32(entries + ENTRY, 0)
         self.events, self.configs = [], {}
+        # Settings a new Configdata starts from: the program's, or global
+        self.env = {'TESTAPP': 10, 'global': 10}
         self.next_config = 0x72000
         self.value = 10
         self.trap(self.symbols['_MUI_NewObject'], self.new_config)
@@ -132,9 +136,17 @@ class PrefsHarness:
         return data.decode()
 
     def new_config(self):
+        # MUI_NewObject(MUIC_Configdata, tag, data, ...): an application
+        # or base name loads its own settings, nothing or another name the
+        # global ones
+        tag, data = self.arg(1), self.arg(2)
+        source = 'global'
+        if (tag == CD_APPLICATION and data == APP) or \
+                (tag == CD_APPLICATIONBASE and data and self.string(data) == 'TESTAPP'):
+            source = 'TESTAPP'
         config = self.next_config
         self.next_config += 16
-        self.configs[config] = 10
+        self.configs[config] = self.env[source]
         self.events.append(('new', config))
         self.cpu.w_reg(0, config)
 
@@ -172,8 +184,10 @@ class PrefsHarness:
             assert obj == PAGE
             self.configs[self.arg(2)] = self.value
         elif method == SAVE:
-            self.events.append(('save', self.string(self.arg(2)),
-                                self.configs[obj]))
+            path = self.string(self.arg(2))
+            self.events.append(('save', path, self.configs[obj]))
+            if path == 'ENV:zune/TESTAPP.prefs':
+                self.env['TESTAPP'] = self.configs[obj]
         elif method == LOAD:
             self.configs[obj] = 30
         elif method == RETURN_ID:
@@ -265,6 +279,31 @@ def check_page_scan(path):
     print(f'{path.name}: external pages are listed without opening their classes')
 
 
+def check_unloaded_page(path):
+    """A page not shown yet has no gadgets: Open, Use and Save As must
+    carry the file's settings for it, not those in use before."""
+    h = PrefsHarness(path)
+    try:
+        h.mem.w32(h.symbols['_appaddr'], APP)
+        h.env['global'] = 5
+        h.mem.w32(h.symbols['_main_page_entries'] + 8, 0)
+        h.call('load_prefs', NAME)
+        h.events.clear()
+        h.call('main_open_menu')
+        saves = [e for e in h.changes() if e[0] == 'save']
+        assert saves and all(e == ('save', 'ENV:zune/TESTAPP.prefs', 30) for e in saves), saves
+        h.events.clear()
+        h.call('main_use_pressed')
+        assert h.changes() == [('save', 'ENV:zune/TESTAPP.prefs', 30)], h.changes()
+        h.events.clear()
+        h.call('main_saveas_menu')
+        assert h.changes() == [('save', 'RAM:import.prefs', 30)], h.changes()
+    finally:
+        h.machine.cleanup()
+    print(f'{path.name}: Open, Use and Save As keep the settings of pages not shown')
+
+
 if __name__ == '__main__':
     check(Path(sys.argv[1]))
     check_page_scan(Path(sys.argv[1]))
+    check_unloaded_page(Path(sys.argv[1]))
