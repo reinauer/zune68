@@ -96,6 +96,7 @@ void main_open_menu(void);
 void main_saveas_menu(void);
 void main_import_menu(void);
 void restore_prefs(CONST_STRPTR name);
+static void load_mcp(struct page_entry *p);
 
 /************************************************************************/
 
@@ -198,7 +199,11 @@ void main_page_active(void)
         new_group = main_page_space;
     else
     {
-        new_group = main_page_entries[new_active].group;
+        struct page_entry *p = &main_page_entries[new_active];
+
+        if (!p->group && p->mcp_drawer)
+            load_mcp(p);
+        new_group = p->group;
         if (!new_group)
             new_group = main_page_space;
     }
@@ -214,19 +219,16 @@ void main_page_active(void)
 }
 
 /****************************************************************
- Look for MCPs
+ Look for MCPs. Only their names are noted: load_mcp() opens one
+ when its page is first shown.
 *****************************************************************/
-static BOOL known_mcp(struct MUI_CustomClass *candidate)
+static BOOL known_mcp(CONST_STRPTR name)
 {
     struct page_entry *entry;
 
     for (entry = main_page_entries; entry->name; entry++)
     {
-        if (!entry->mcp_library) continue;
-        if (entry->cl == candidate ||
-            (entry->cl->mcc_Class->cl_ID && candidate->mcc_Class->cl_ID &&
-             Stricmp(entry->cl->mcc_Class->cl_ID,
-                     candidate->mcc_Class->cl_ID) == 0))
+        if (!entry->desc && Stricmp(entry->name, name) == 0)
             return TRUE;
     }
     return FALSE;
@@ -234,14 +236,14 @@ static BOOL known_mcp(struct MUI_CustomClass *candidate)
 
 void find_mcps(void)
 {
-    static CONST_STRPTR const searchpaths[] =
+    static CONST_STRPTR const drawers[] =
     {
-        "Zune/#?.(mcp|mcc)",
-        "Classes/Zune/#?.(mcp|mcc)",
-        "MUI/#?.(mcp|mcc)",
+        "Zune/",
+        "Classes/Zune/",
+        "MUI/",
         NULL,
     };
-    CONST_STRPTR const *pathptr;
+    CONST_STRPTR const *drawer;
     struct DevProc *dp = NULL;
     struct page_entry *pe;
     WORD   num_page_entries = 0;
@@ -258,56 +260,42 @@ void find_mcps(void)
     {
         CurrentDir(dp->dvp_Lock);
         
-        for(pathptr = searchpaths; *pathptr; pathptr++)
+        for(drawer = drawers; *drawer; drawer++)
         {
             struct AnchorPath *ap;
             LONG               match;
+            char               pattern[24];
             
             ap = (struct AnchorPath *)AllocVec(sizeof(struct AnchorPath) + 256, MEMF_CLEAR);
             if (ap)
             {
                 ap->ap_Strlen = 256;
+                snprintf(pattern, sizeof(pattern), "%s#?.mcp", *drawer);
                 
-                for(match = MatchFirst((STRPTR)*pathptr, ap);
+                for(match = MatchFirst((STRPTR)pattern, ap);
                     match == 0;
                     match = MatchNext(ap))
                 {
-                    struct Library *mcclib;
+                    /* The page is named after its file, without ".mcp" */
+                    CONST_STRPTR file = FilePart(ap->ap_Buf);
+                    LONG len = strlen(file) - 4;
                     
-                    if (num_page_entries < MAX_PAGE_ENTRIES)
+                    if (num_page_entries < MAX_PAGE_ENTRIES &&
+                        ap->ap_Info.fib_DirEntryType < 0 &&
+                        len > 0 && len < sizeof(pe->mcp_namebuffer))
                     {
-                        if ((mcclib = OpenLibrary(ap->ap_Buf, 0)))
+                        memcpy(pe->mcp_namebuffer, file, len);
+                        pe->mcp_namebuffer[len] = '\0';
+
+                        if (!known_mcp(pe->mcp_namebuffer))
                         {
-                            struct MUI_CustomClass *mcp;
-
-                            if ((mcp = MCC_Query(1)) && !known_mcp(mcp))
-                            {
-                                char *sp;
-                                
-                                pe->cl = mcp;
-                                pe->mcp_library = mcclib;
-                                pe->mcp_icon = (Object *)MCC_Query(2); /* Get MCP image */
-                                D(bug("[Zune Prefs/find_mcps] image %p\n", pe->mcp_icon));
-
-                                mcclib = NULL;
-                                
-                                strncpy(pe->mcp_namebuffer, mcp->mcc_Class->cl_ID, sizeof(pe->mcp_namebuffer) - 1);
-                                
-                                if ((sp = strrchr(pe->mcp_namebuffer, '.')))
-                                    *sp = '\0';
-                                
-                                pe->name = pe->mcp_namebuffer;
-                                                
-                                pe++;
-                                num_page_entries++;
-                                
-                            } /* if ((mcp = MCC_Query(1))) */
-
-                            if (mcclib) CloseLibrary(mcclib);
+                            pe->name = pe->mcp_namebuffer;
+                            pe->mcp_drawer = *drawer;
                             
-                        } /* if ((mcclib = OpenLibrary(ap->ap_Buf, 0))) */
-
-                    } /* if (num_page_entries < MAX_PAGE_ENTRIES) */
+                            pe++;
+                            num_page_entries++;
+                        }
+                    }
                     
                 } /* for(match = ... */
                 
@@ -317,7 +305,7 @@ void find_mcps(void)
                 
             } /* if (ap) */
             
-        } /* for(pathptr = searchpaths; *pathptr; pathptr++) */
+        } /* for(drawer = drawers; *drawer; drawer++) */
         
         if (!(dp->dvp_Flags & DVPF_ASSIGN)) break;
         
@@ -326,6 +314,58 @@ void find_mcps(void)
     FreeDeviceProc(dp);
     
     CurrentDir(olddir);
+}
+
+/****************************************************************
+ Open the library of an external page and create the page.
+ This runs the class's own code, which can open requesters or
+ fail in the class, so it happens for the page that is shown and
+ not for every class at start-up. MUI does the same.
+*****************************************************************/
+static void load_mcp(struct page_entry *p)
+{
+    char path[MAXFILENAMELENGTH + 24];
+    struct Library *mcclib;
+    struct MUI_CustomClass *mcp;
+    Object *configdata;
+
+    snprintf(path, sizeof(path), "%s%s.mcp", p->mcp_drawer, p->name);
+    p->mcp_drawer = NULL;   /* a class that does not open is not tried again */
+
+    set(app, MUIA_Application_Sleep, TRUE);
+
+    if ((mcclib = OpenLibrary(path, 0)))
+    {
+        if ((mcp = MCC_Query(1)) && mcp->mcc_Class &&
+            (p->group = NewObject(mcp->mcc_Class, NULL, TAG_DONE)))
+        {
+            p->cl = mcp;
+            p->mcp_library = mcclib;
+
+            if ((p->mcp_icon = (Object *)MCC_Query(2))) /* Get MCP image */
+            {
+                p->mcp_listimage = (APTR)DoMethod(main_page_list,
+                    MUIM_List_CreateImage, (IPTR)p->mcp_icon, 0);
+                DoMethod(main_page_list, MUIM_List_Redraw,
+                         MUIV_List_Redraw_Active);
+            }
+
+            /* The settings in use: as saved, or as tested since */
+            configdata = MUI_NewObject(MUIC_Configdata,
+                                       MUIA_Configdata_ApplicationBase, (IPTR)appname,
+                                       TAG_DONE);
+            if (configdata != NULL)
+            {
+                DoMethod(p->group, MUIM_Settingsgroup_ConfigToGadgets,
+                         (IPTR)configdata);
+                MUI_DisposeObject(configdata);
+            }
+        }
+        else
+            CloseLibrary(mcclib);
+    }
+
+    set(app, MUIA_Application_Sleep, FALSE);
 }
 
 /****************************************************************
@@ -529,13 +569,16 @@ int init_gui(void)
         {
             struct page_entry *p = &main_page_entries[i];
 
-            if (!p->cl && p->desc) p->cl = create_class(p->desc);
-
-            if (!(p->cl && (p->group = NewObject(p->cl->mcc_Class, NULL, TAG_DONE))))
+            /* An external page is created when it is first shown */
+            if (p->desc)
             {
-                if (p->mcp_library) continue;
-                deinit_gui();
-                return 0;
+                if (!p->cl) p->cl = create_class(p->desc);
+
+                if (!(p->cl && (p->group = NewObject(p->cl->mcc_Class, NULL, TAG_DONE))))
+                {
+                    deinit_gui();
+                    return 0;
+                }
             }
 
             DoMethod(main_page_list, MUIM_List_InsertSingle, (IPTR)p,
