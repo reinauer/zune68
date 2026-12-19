@@ -65,6 +65,13 @@
     if (!cl)
         cl = ZUNE_GetExternalClass(classid, MUIMasterBase);
 
+    /* for MUI_Error(), also after MUI_NewObject() and
+     * MUI_CreateCustomClass(): a class that is not there, or a built-in
+     * one that could not be made */
+    if (!cl)
+        zune_set_error(ZUNE_IsBuiltinClass(classid) ? MUIE_OutOfMemory
+                                                    : MUIE_MissingLibrary);
+
     return cl;
 
     AROS_LIBFUNC_EXIT
