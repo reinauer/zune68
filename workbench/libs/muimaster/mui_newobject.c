@@ -112,7 +112,7 @@ void zune_dispose_children_but(struct TagItem *tags, Tag owned)
         Release an independently owned object with MUI_DisposeObject(). If
         ownership is transferred to a parent, follow that parent's disposal
         contract instead of disposing of the child twice.
-        This function does not establish a separate MUI error code.
+        A class that cannot be found or made sets MUI_Error()'s code.
 
     SEE ALSO
         MUI_DisposeObject(), MUI_GetClass(),
@@ -142,6 +142,7 @@ void zune_dispose_children_but(struct TagItem *tags, Tag owned)
             MUI_FreeClass(cl);
         if (obj) return obj;
 
+        /* the cause is the class's or a child's: keep the child's code */
         bug("*** Could not create object of %s\n", classid);
         MUI_FreeClass(cl);
     }
