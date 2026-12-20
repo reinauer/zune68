@@ -79,8 +79,10 @@ class Harness:
         self.trap(self.symbols['_L_ExpungeLib'], self.cleanup)
         self.trap(self.symbols['_ZUNE_GetExternalClass'], self.external_class)
         self.trap_math()
-        if '_ZuneTraceOutput' in self.symbols:
-            self.trap(self.symbols['_ZuneTraceOutput'], lambda: None)
+        # TRACE=1 output: bug() is kprintf, which needs exec's RawDoFmt
+        for name in ('_ZuneTraceOutput', '_kprintf'):
+            if name in self.symbols:
+                self.trap(self.symbols[name], lambda: None)
         # The MUI version a program sees reads ENV: through dos.library;
         # tests/native/muiversion.c checks it on WinUAE. Open hands out
         # the real base here.
