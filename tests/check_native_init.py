@@ -37,6 +37,15 @@ class InitHarness(Harness):
         self.mem.w32(self.lib_list, self.lib_list + 4)
         self.mem.w32(self.lib_list + 8, self.lib_list)
         self.added = []
+        # Low memory reads as zero here, so a NULL base goes unnoticed
+        # unless its accesses are recorded; with an MMU they crash.
+        self.null_accesses = []
+        self.mem.set_trace_func(self.trace)
+        self.mem.set_trace_mode(True)
+
+    def trace(self, mode, width, address, value, *_):
+        if address < 0x400:
+            self.null_accesses.append((mode, address, hex(self.cpu.r_pc())))
 
     def make_library(self):
         vectors, count = self.cpu.r_reg(8), 0
@@ -128,7 +137,9 @@ def check(path):
         h.mem.w_block(address, data[address - BASE:address - BASE + 4])
 
     restore_cleanup(h)
+    h.null_accesses.clear()
     assert h.call('L_InitLib')
+    assert not h.null_accesses, h.null_accesses
     assert 'muiscreen.library' not in h.opens
     assert 'cybergraphics.library' not in h.opens
     assert h.added == ['muigfx.library'], h.added

@@ -1442,10 +1442,11 @@ static const struct ZuneFrameGfx __wideFrameGfx[] = {
     {frame_wide_thick_border_down_draw, 0, 3, 3, 3, 3, NULL, FALSE, 3, 0},
 };
 
+/* obj may be NULL: muigfx.library's frames belong to no object. */
 static const struct ZuneFrameGfx *builtin_frame(Object *obj, UWORD type,
     UWORD state)
 {
-    struct MUI_RenderInfo *mri = muiRenderInfo(obj);
+    struct MUI_RenderInfo *mri = obj ? muiRenderInfo(obj) : NULL;
 
     if (type >= FST_RECT && type <= FST_THICK_BORDER && mri
         && mri->mri_Screen && !(mri->mri_Flags & MUIMRI_THINFRAMES))
